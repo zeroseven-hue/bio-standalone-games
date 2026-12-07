@@ -590,6 +590,10 @@
     .hall-chip-4.active { background: #dc2626 !important; color: #ffffff !important; border-color: #b91c1c !important; box-shadow: 0 4px 14px rgba(220,38,38,0.4) !important; }
     .hall-chip-5:hover { border-color: #f59e0b; color: #f59e0b; box-shadow: 0 4px 14px rgba(245,158,11,0.25); }
     .hall-chip-5.active { background: #f59e0b !important; color: #ffffff !important; border-color: #d97706 !important; box-shadow: 0 4px 14px rgba(245,158,11,0.4) !important; }
+    .hall-chip-6:hover { border-color: #3b7062; color: #224a3e; box-shadow: 0 4px 14px rgba(59,112,98,0.25); }
+    .hall-chip-6.active { background: #224a3e !important; color: #ffffff !important; border-color: #16362d !important; box-shadow: 0 4px 14px rgba(34,74,62,0.4) !important; }
+    .hall-chip-7:hover { border-color: #0d9488; color: #0d9488; box-shadow: 0 4px 14px rgba(13,148,136,0.25); }
+    .hall-chip-7.active { background: #0d9488 !important; color: #ffffff !important; border-color: #0f766e !important; box-shadow: 0 4px 14px rgba(13,148,136,0.4) !important; }
     .hall-chip-timer:hover { border-color: #0284c7; color: #0284c7; box-shadow: 0 4px 14px rgba(2,132,199,0.25); }
     
 </style>
@@ -684,8 +688,35 @@
   transform: translateY(0);
 }
 </style>
+<style id="zeroFlashPinShield">
+  html.pin-locked, html.pin-locked body { background: #0f172a !important; overflow: hidden !important; }
+  html.pin-locked body > *:not(#pinLockModal) { display: none !important; visibility: hidden !important; opacity: 0 !important; }
+  html:not(.pin-locked) #pinLockModal { display: none !important; }
+</style>
+<script>
+  (function preLockZeroFlash() {
+    try {
+      if (sessionStorage.getItem('bio_teacher_auth_passed') !== 'true') {
+        document.documentElement.classList.add('pin-locked');
+      }
+    } catch (e) {
+      document.documentElement.classList.add('pin-locked');
+    }
+  })();
+</script>
 </head>
 <body>
+  <!-- 🔒 教師安全防護 PIN 密碼解鎖 Modal（置頂零閃屏） -->
+  <div id="pinLockModal" class="pin-modal-overlay">
+    <div class="pin-modal-card">
+      <div class="pin-icon">🔒</div>
+      <h2>獨立課堂遊戲大廳 安全鎖</h2>
+      <p>本大廳為獨立主題課堂遊戲，請輸入教師管理密碼解鎖進入：</p>
+      <input type="password" id="pinInput" placeholder="請輸入密碼" maxlength="10" autocomplete="off">
+      <div id="pinErrorMsg" class="pin-error-text"></div>
+      <button id="btnSubmitPin" class="btn-pin-submit">🔓 解鎖進入大廳</button>
+    </div>
+  </div>
 
     <div class="container">
         <!-- 平台 Header -->
@@ -708,7 +739,7 @@
               </div>
             </div>
 
-            <!-- 全大廳統一 1~5 號導覽列 -->
+            <!-- 全大廳統一 1~7 號導覽列 -->
             <nav class="unified-hall-nav">
               <a href="https://zeroseven-hue.github.io/bio-games/" class="nav-chip hall-chip-1">
                 <span>🎮</span> 大廳一：共用題庫遊戲
@@ -724,6 +755,12 @@
               </a>
               <a href="https://zeroseven-hue.github.io/bio-dashboard/" class="nav-chip hall-chip-5">
                 <span>📊</span> 大廳五：課堂評量神器
+              </a>
+              <a href="https://zeroseven-hue.github.io/bio-island/" class="nav-chip hall-chip-6">
+                <span>🏝️</span> 大廳六：生物探索群島
+              </a>
+              <a href="https://zeroseven-hue.github.io/bio-review/" class="nav-chip hall-chip-7">
+                <span>💎</span> 大廳七：寒暑輔複習
               </a>
             </nav>
         </header>
@@ -1089,18 +1126,6 @@ function toggleTeacherPinLock() {
 }
 </script>
 
-  <!-- 🔒 教師安全防護 PIN 密碼解鎖 Modal -->
-  <div id="pinLockModal" class="pin-modal-overlay">
-    <div class="pin-modal-card">
-      <div class="pin-icon">🔒</div>
-      <h2>獨立課堂遊戲大廳 安全鎖</h2>
-      <p>本大廳為獨立主題課堂遊戲，請輸入教師管理密碼解鎖進入：</p>
-      <input type="password" id="pinInput" placeholder="請輸入密碼" maxlength="10" autocomplete="off">
-      <div id="pinErrorMsg" class="pin-error-text"></div>
-      <button id="btnSubmitPin" class="btn-pin-submit">🔓 解鎖進入大廳</button>
-    </div>
-  </div>
-
 <script>
 // ==================== 🔒 教師安全驗證門禁系統 (預設8088，無洩漏) ====================
 (function initGlobalHallGatekeeper() {
@@ -1125,12 +1150,14 @@ function toggleTeacherPinLock() {
     if (!modal) return;
 
     if (isAuthed()) {
+      document.documentElement.classList.remove('pin-locked');
       modal.classList.add('hidden');
       document.body.style.overflow = 'auto';
       return;
     }
 
       // 未驗證：強制鎖定大廳首頁
+      document.documentElement.classList.add('pin-locked');
       modal.classList.remove('hidden');
       document.body.style.overflow = 'hidden';
       if (pinInput) setTimeout(() => pinInput.focus(), 200);
@@ -1140,6 +1167,7 @@ function toggleTeacherPinLock() {
       const validPin = localStorage.getItem(PIN_KEY) || localStorage.getItem('bio_classroom_teacher_pin') || DEFAULT_PIN;
       if (entered === validPin) {
         setAuthed();
+        document.documentElement.classList.remove('pin-locked');
         modal.classList.add('hidden');
         document.body.style.overflow = 'auto';
         if (pinInput) pinInput.value = '';
